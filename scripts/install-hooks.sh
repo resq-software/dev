@@ -53,9 +53,31 @@ fi
 # blanket `[ -n "$GIT_HOOKS_SKIP" ] && exit 0` guard, under which a
 # granular-looking GIT_HOOKS_SKIP=audit also disabled the secret scan. A binary
 # below this floor, or one whose version cannot be read, gets the pinned,
-# digest-verified templates from path 2 instead. 0.4.3 through the pinned
-# 0.5.2 embed templates byte-identical to the pinned ones.
-RESQ_MIN_HOOKS_VERSION="0.4.3"
+# digest-verified templates from path 2 instead.
+#
+# The floor must stay ABOVE the newest released binary whenever the pin moves
+# past that release. A binary qualifies only if what it EMBEDS matches the pin,
+# which no version number can promise on its own: templates move in crates
+# master between releases. resq-cli 0.5.2 (2026-10-02) predates
+# resq-software/crates#288, #289, #290 and #291, so what it embeds differs from
+# the pin in four of the six hooks: a pre-push with no Git LFS handling, a
+# post-checkout and post-merge whose lockfile advice names only the root
+# workspace, and a pre-commit that ignores RESQ_PRECOMMIT_SKIP in silence.
+#
+# The pre-push is what settles it. `git lfs install` writes a competing hook, so
+# whichever lands second disables the other; the pinned hook runs LFS itself and
+# the embedded one does not. Preferring the binary would hand someone a pre-push
+# that sends pointer files and leaves the objects behind -- fine locally, broken
+# for everyone else.
+#
+# #290 and #291 are both in that range and pull in opposite directions, which is
+# the reason this floor is a range and not a single fix. #290 put the LFS call
+# behind a probe of the working tree; #291 took it back out, because a branch
+# whose LFS attributes are not in the current checkout pushed its pointers with
+# no objects behind them. A release that embedded #290 but not #291 would carry
+# that hole, so the floor has to sit above both. Lower this back to the release
+# that embeds these templates once one is cut.
+RESQ_MIN_HOOKS_VERSION="0.5.3"
 
 # version_at_least <have> <want> — numeric X.Y.Z comparison, POSIX sh.
 version_at_least() {
@@ -76,9 +98,9 @@ if [ -n "$RESQ_BIN" ]; then
     if [ -n "$resq_version" ] && version_at_least "$resq_version" "$RESQ_MIN_HOOKS_VERSION"; then
         RESQ_TEMPLATES_OK=1
     else
-        printf 'warn  %s reports version %s; its embedded hooks predate the granular\n' \
+        printf 'warn  %s reports version %s; its embedded hooks do not match the\n' \
             "$RESQ_BIN" "${resq_version:-<unreadable>}" >&2
-        printf '      GIT_HOOKS_SKIP fix (needs >= %s). Installing the pinned, verified hooks\n' \
+        printf '      pinned templates (needs >= %s). Installing the pinned, verified hooks\n' \
             "$RESQ_MIN_HOOKS_VERSION" >&2
         printf '      instead. Upgrade resq too — the new hooks may pass it flags it lacks:\n' >&2
         printf '      curl -fsSL https://raw.githubusercontent.com/resq-software/dev/main/scripts/install-resq.sh | sh\n' >&2
@@ -115,16 +137,16 @@ else
     # Pinned commit in resq-software/crates. Update this and the digests below
     # together; .github/workflows/required.yml re-checks them against the live
     # endpoint, so a stale or mistyped pin fails CI rather than a user's install.
-    CRATES_COMMIT="72e0ae4952624ccd5cf39adc632e15b3d91b86c9"
+    CRATES_COMMIT="bd185996167285631cf229d671454a6b30892b16"
 
     hook_digest() {
         case "$1" in
-            pre-commit)         echo "fd2d275571d431a8cb897a047176f0da9a096ef76a111a0ef0147bb10ba83ffc" ;;
-            commit-msg)         echo "d33ecc52661d43aabaeae1d789df04c709ece41e37fd224b6940c7639ac2a6ef" ;;
-            prepare-commit-msg) echo "4fa2e7abf284adc93da750b9c4387de781dd552874290c81885c5dc19debe99b" ;;
-            pre-push)           echo "84f1d08fa54baa592d5cc3519ac85cba69d59bc1d502ca8d821cb8f30dde53ce" ;;
-            post-checkout)      echo "aeacd20d8d42d75586f147f8cf92d5ae68eb0e7c9fbe99f7cd1838904f943180" ;;
-            post-merge)         echo "32d3e73e5b894b7a42c21075192262997e7a953b84a18f89901cf579a431ab2c" ;;
+            pre-commit)         echo "ffbefc0ba15af51763bb95ca9dc96032aea67a7324fb2748aaba97ae8486da19" ;;
+            commit-msg)         echo "c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b" ;;
+            prepare-commit-msg) echo "0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328" ;;
+            pre-push)           echo "393987448ed9114f8a3a21056abee7bd632437ca89543442cd216dadc1af38fa" ;;
+            post-checkout)      echo "a4bc48f833281a1c52570fd4fe7ea0b4bf3af6314b076dd9bba095bfaf3619a4" ;;
+            post-merge)         echo "b60247cb31dce4b3c3c967ce11315885535cec3bd8abb2997511924a3ab31a0d" ;;
             *)                  echo "" ;;
         esac
     }
@@ -223,16 +245,25 @@ else
             exit 1
         fi
     done
-    git -C "$TARGET_ROOT" config core.hooksPath .git-hooks
     if [ "$verify" = "1" ]; then
         printf '  ok  hooks verified against pinned commit %s\n' "$CRATES_COMMIT" >&2
     fi
 fi
 
+# ── Wire git to the hooks (BOTH paths) ──────────────────────────────────────
+# This used to live inside path 2 only. Path 1 delegates installation to the
+# resq binary, and older binaries wrote .git-hooks/ without ever configuring
+# core.hooksPath — so git ignored every hook while the banner below still said
+# "ResQ hooks installed". That is the same hazard class this file guards against
+# everywhere else: an operator left believing a control is active when it is not.
+# Setting it unconditionally is idempotent and costs nothing on path 2.
+git -C "$TARGET_ROOT" config core.hooksPath .git-hooks
+
 printf '  ok  ResQ hooks installed in %s\n' "$HOOKS_DIR" >&2
 printf '      Bypass once:        git commit --no-verify\n' >&2
 printf '      Skip one check:     export GIT_HOOKS_SKIP=audit   (or format, versioning,\n' >&2
 printf '                          msg-format, wip-guard, force-push, branch-name, notify,\n' >&2
+printf '                          ticket,\n' >&2
 printf '                          local — comma-separate to combine)\n' >&2
 printf '      Disable ALL checks: export GIT_HOOKS_SKIP=all\n' >&2
 printf '                          GIT_HOOKS_SKIP is a list of check names, not a boolean.\n' >&2

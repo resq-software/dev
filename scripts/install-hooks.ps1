@@ -74,7 +74,7 @@ if ($onPath) {
 # GIT_HOOKS_SKIP=audit also disabled the secret scan. A binary below this
 # floor, or one whose version cannot be read, gets the pinned, digest-verified
 # templates from path 2 instead. Keep in step with install-hooks.sh.
-$resqMinHooksVersion = [version]'0.4.3'
+$resqMinHooksVersion = [version]'0.5.3'
 $resqTemplatesOk = $false
 if ($resqBin) {
     $resqVersion = $null
@@ -88,8 +88,8 @@ if ($resqBin) {
         $resqTemplatesOk = $true
     } else {
         $shown = if ($resqVersion) { "$resqVersion" } else { '<unreadable>' }
-        Write-Host "warn  $resqBin reports version $shown; its embedded hooks predate the granular" -ForegroundColor Yellow
-        Write-Host "      GIT_HOOKS_SKIP fix (needs >= $resqMinHooksVersion). Installing the pinned, verified hooks" -ForegroundColor Yellow
+        Write-Host "warn  $resqBin reports version $shown; its embedded hooks do not match the" -ForegroundColor Yellow
+        Write-Host "      pinned templates (needs >= $resqMinHooksVersion). Installing the pinned, verified hooks" -ForegroundColor Yellow
         Write-Host "      instead. Upgrade resq too - the new hooks may pass it flags it lacks." -ForegroundColor Yellow
     }
 }
@@ -103,6 +103,19 @@ if ($resqTemplatesOk) {
     Write-Host "info  Installing hooks via $resqBin $($installArgs -join ' ')" -ForegroundColor Cyan
     Push-Location $targetRoot
     try { & $resqBin @installArgs } finally { Pop-Location }
+    # A native command's non-zero exit does NOT throw in PowerShell, not even
+    # under $ErrorActionPreference = 'Stop', so this check has to be explicit --
+    # which is why every other `& $resqBin` call in this file tests
+    # $LASTEXITCODE. It matters more here since the core.hooksPath write below
+    # became unconditional: without this, a failed embedded install would
+    # repoint git at a half-written .git-hooks, which is worse than the previous
+    # behaviour of leaving the existing setting alone. install-hooks.sh gets this
+    # for free from `set -e`, which aborts the script on the same failure --
+    # verified by a fake resq that exits 1, after which the shell installer exits
+    # 1 and core.hooksPath keeps its prior value.
+    if ($LASTEXITCODE -ne 0) {
+        throw "$resqBin $($installArgs -join ' ') failed (exit $LASTEXITCODE); leaving core.hooksPath unchanged"
+    }
 } else {
     # ── Path 2: fetch from crates templates, pinned and verified ────────────
     #
@@ -118,14 +131,14 @@ if ($resqTemplatesOk) {
     # Pinned commit in resq-software/crates. Keep in step with the digests below
     # and with scripts/install-hooks.sh; required.yml re-checks all three
     # against the live endpoint, so drift fails CI rather than a user's install.
-    $cratesCommit = '72e0ae4952624ccd5cf39adc632e15b3d91b86c9'
+    $cratesCommit = 'bd185996167285631cf229d671454a6b30892b16'
     $hookDigests = @{
-        'pre-commit'         = 'fd2d275571d431a8cb897a047176f0da9a096ef76a111a0ef0147bb10ba83ffc'
-        'commit-msg'         = 'd33ecc52661d43aabaeae1d789df04c709ece41e37fd224b6940c7639ac2a6ef'
-        'prepare-commit-msg' = '4fa2e7abf284adc93da750b9c4387de781dd552874290c81885c5dc19debe99b'
-        'pre-push'           = '84f1d08fa54baa592d5cc3519ac85cba69d59bc1d502ca8d821cb8f30dde53ce'
-        'post-checkout'      = 'aeacd20d8d42d75586f147f8cf92d5ae68eb0e7c9fbe99f7cd1838904f943180'
-        'post-merge'         = '32d3e73e5b894b7a42c21075192262997e7a953b84a18f89901cf579a431ab2c'
+        'pre-commit'         = 'ffbefc0ba15af51763bb95ca9dc96032aea67a7324fb2748aaba97ae8486da19'
+        'commit-msg'         = 'c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b'
+        'prepare-commit-msg' = '0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328'
+        'pre-push'           = '393987448ed9114f8a3a21056abee7bd632437ca89543442cd216dadc1af38fa'
+        'post-checkout'      = 'a4bc48f833281a1c52570fd4fe7ea0b4bf3af6314b076dd9bba095bfaf3619a4'
+        'post-merge'         = 'b60247cb31dce4b3c3c967ce11315885535cec3bd8abb2997511924a3ab31a0d'
     }
 
     # -Ref still works, but pinned digests cannot describe an arbitrary ref, so
@@ -181,16 +194,24 @@ if ($resqTemplatesOk) {
     if ($IsLinux -or $IsMacOS) {
         foreach ($h in $hooks) { & chmod +x (Join-Path $hooksDir $h) }
     }
-    & git -C $targetRoot config core.hooksPath .git-hooks
     if ($verify) {
         Write-Host "  ok  hooks verified against pinned commit $cratesCommit" -ForegroundColor Green
     }
 }
 
+# ── Wire git to the hooks (BOTH paths) ──────────────────────────
+# Mirrors the same fix in install-hooks.sh. This used to sit inside path 2
+# only. Path 1 delegates installation to the resq binary, and older binaries
+# wrote .git-hooks/ without ever configuring core.hooksPath - so git ignored
+# every hook while the banner below still reported them installed. Setting it
+# unconditionally is idempotent and costs nothing on path 2.
+& git -C $targetRoot config core.hooksPath .git-hooks
+
 Write-Host "  ok  ResQ hooks installed in $hooksDir" -ForegroundColor Green
 Write-Host "      Bypass once:        git commit --no-verify"
 Write-Host "      Skip one check:     `$env:GIT_HOOKS_SKIP = 'audit'   (or format, versioning,"
 Write-Host "                          msg-format, wip-guard, force-push, branch-name, notify,"
+Write-Host "                          ticket,"
 Write-Host "                          local - comma-separate to combine)"
 Write-Host "      Disable ALL checks: `$env:GIT_HOOKS_SKIP = 'all'"
 Write-Host "                          GIT_HOOKS_SKIP is a list of check names, not a boolean."
