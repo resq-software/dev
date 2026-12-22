@@ -103,6 +103,19 @@ if ($resqTemplatesOk) {
     Write-Host "info  Installing hooks via $resqBin $($installArgs -join ' ')" -ForegroundColor Cyan
     Push-Location $targetRoot
     try { & $resqBin @installArgs } finally { Pop-Location }
+    # A native command's non-zero exit does NOT throw in PowerShell, not even
+    # under $ErrorActionPreference = 'Stop', so this check has to be explicit --
+    # which is why every other `& $resqBin` call in this file tests
+    # $LASTEXITCODE. It matters more here since the core.hooksPath write below
+    # became unconditional: without this, a failed embedded install would
+    # repoint git at a half-written .git-hooks, which is worse than the previous
+    # behaviour of leaving the existing setting alone. install-hooks.sh gets this
+    # for free from `set -e`, which aborts the script on the same failure --
+    # verified by a fake resq that exits 1, after which the shell installer exits
+    # 1 and core.hooksPath keeps its prior value.
+    if ($LASTEXITCODE -ne 0) {
+        throw "$resqBin $($installArgs -join ' ') failed (exit $LASTEXITCODE); leaving core.hooksPath unchanged"
+    }
 } else {
     # ── Path 2: fetch from crates templates, pinned and verified ────────────
     #
