@@ -118,14 +118,14 @@ if ($resqTemplatesOk) {
     # Pinned commit in resq-software/crates. Keep in step with the digests below
     # and with scripts/install-hooks.sh; required.yml re-checks all three
     # against the live endpoint, so drift fails CI rather than a user's install.
-    $cratesCommit = '6f32a1e167ee7e2efaaa238df9a413ec4c6f4d1e'
+    $cratesCommit = '7139adfb0eb291ffa02561a3d93c523639d47051'
     $hookDigests = @{
-        'pre-commit'         = 'e2e4630a67b4b80122e0fea391f60ed17743cf4bca3503eb99e3306d0ec359f9'
+        'pre-commit'         = 'ffbefc0ba15af51763bb95ca9dc96032aea67a7324fb2748aaba97ae8486da19'
         'commit-msg'         = 'c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b'
         'prepare-commit-msg' = '0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328'
-        'pre-push'           = '04385f05a31c3f2a346ae930f6893aef3f1f56009aa61efee0ef9a79136dd4bb'
-        'post-checkout'      = '7fb958ce798242ebffb2710577acd112e23f41e8f584e2df78ded9c1ded19682'
-        'post-merge'         = '3cc88894f135578ba75d78302cff0590348213e4fc3c81f5bbe615ee2852edff'
+        'pre-push'           = 'cf3f504f49fbdb015f5e5412e9ccef6d69c09104630b918d77ca3686c62c30ea'
+        'post-checkout'      = 'a4bc48f833281a1c52570fd4fe7ea0b4bf3af6314b076dd9bba095bfaf3619a4'
+        'post-merge'         = 'b60247cb31dce4b3c3c967ce11315885535cec3bd8abb2997511924a3ab31a0d'
     }
 
     # -Ref still works, but pinned digests cannot describe an arbitrary ref, so

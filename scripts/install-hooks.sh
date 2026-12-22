@@ -58,12 +58,18 @@ fi
 # The floor must stay ABOVE the newest released binary whenever the pin moves
 # past that release. A binary qualifies only if what it EMBEDS matches the pin,
 # which no version number can promise on its own: templates move in crates
-# master between releases. resq-cli 0.5.2 (2026-10-02) embeds the pre-push from
-# before resq-software/crates#288, so it has no Git LFS chaining while the pin
-# now does, and `git lfs install` writes a competing hook that this one has to
-# chain. A binary that installs a pre-push which silently stops uploading LFS
-# objects must not be preferred over the verified fetch. Lower this back to the
-# release that embeds these templates once one is cut.
+# master between releases. resq-cli 0.5.2 (2026-10-02) predates
+# resq-software/crates#288, #289 and #290, so what it embeds differs from the
+# pin in four of the six hooks: a pre-push with no Git LFS handling, a
+# post-checkout and post-merge whose lockfile advice names only the root
+# workspace, and a pre-commit that ignores RESQ_PRECOMMIT_SKIP in silence.
+#
+# The pre-push is what settles it. `git lfs install` writes a competing hook, so
+# whichever lands second disables the other; the pinned hook runs LFS itself and
+# the embedded one does not. Preferring the binary would hand someone a pre-push
+# that sends pointer files and leaves the objects behind -- fine locally, broken
+# for everyone else. Lower this back to the release that embeds these templates
+# once one is cut.
 RESQ_MIN_HOOKS_VERSION="0.5.3"
 
 # version_at_least <have> <want> — numeric X.Y.Z comparison, POSIX sh.
@@ -124,16 +130,16 @@ else
     # Pinned commit in resq-software/crates. Update this and the digests below
     # together; .github/workflows/required.yml re-checks them against the live
     # endpoint, so a stale or mistyped pin fails CI rather than a user's install.
-    CRATES_COMMIT="6f32a1e167ee7e2efaaa238df9a413ec4c6f4d1e"
+    CRATES_COMMIT="7139adfb0eb291ffa02561a3d93c523639d47051"
 
     hook_digest() {
         case "$1" in
-            pre-commit)         echo "e2e4630a67b4b80122e0fea391f60ed17743cf4bca3503eb99e3306d0ec359f9" ;;
+            pre-commit)         echo "ffbefc0ba15af51763bb95ca9dc96032aea67a7324fb2748aaba97ae8486da19" ;;
             commit-msg)         echo "c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b" ;;
             prepare-commit-msg) echo "0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328" ;;
-            pre-push)           echo "04385f05a31c3f2a346ae930f6893aef3f1f56009aa61efee0ef9a79136dd4bb" ;;
-            post-checkout)      echo "7fb958ce798242ebffb2710577acd112e23f41e8f584e2df78ded9c1ded19682" ;;
-            post-merge)         echo "3cc88894f135578ba75d78302cff0590348213e4fc3c81f5bbe615ee2852edff" ;;
+            pre-push)           echo "cf3f504f49fbdb015f5e5412e9ccef6d69c09104630b918d77ca3686c62c30ea" ;;
+            post-checkout)      echo "a4bc48f833281a1c52570fd4fe7ea0b4bf3af6314b076dd9bba095bfaf3619a4" ;;
+            post-merge)         echo "b60247cb31dce4b3c3c967ce11315885535cec3bd8abb2997511924a3ab31a0d" ;;
             *)                  echo "" ;;
         esac
     }
