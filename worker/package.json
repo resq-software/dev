@@ -58,11 +58,20 @@
     "widens that gap by one minor -- worth a look if the dev server starts",
     "behaving oddly, though undici is semver-minor here, not breaking.",
     "",
+    "ws is a different case from those two. Upstream HAS moved: miniflare pins",
+    "ws 8.23.1 from 5.20261207.0 onward, which wrangler first reaches at",
+    "4.172.0 -- 49 releases ahead of the 4.123.0 pinned above. So this override",
+    "is a bridge, not a standing workaround, and the real fix is that wrangler",
+    "bump. It is kept separate because a 49-version jump in the toolchain that",
+    "builds the bytes users pipe into a shell deserves its own reviewed commit,",
+    "not a ride along with a security patch.",
+    "",
     "Raise each one again when the next advisory lands, or drop it once",
     "miniflare pins at or above it on its own."
   ],
   "overrides": {
     "sharp": "0.35.5",
-    "undici": "7.30.1"
+    "undici": "7.30.1",
+    "ws": "8.23.0"
   }
 }
