@@ -59,8 +59,8 @@ fi
 # past that release. A binary qualifies only if what it EMBEDS matches the pin,
 # which no version number can promise on its own: templates move in crates
 # master between releases. resq-cli 0.5.2 (2026-10-02) predates
-# resq-software/crates#288, #289 and #290, so what it embeds differs from the
-# pin in four of the six hooks: a pre-push with no Git LFS handling, a
+# resq-software/crates#288, #289, #290 and #291, so what it embeds differs from
+# the pin in four of the six hooks: a pre-push with no Git LFS handling, a
 # post-checkout and post-merge whose lockfile advice names only the root
 # workspace, and a pre-commit that ignores RESQ_PRECOMMIT_SKIP in silence.
 #
@@ -68,8 +68,15 @@ fi
 # whichever lands second disables the other; the pinned hook runs LFS itself and
 # the embedded one does not. Preferring the binary would hand someone a pre-push
 # that sends pointer files and leaves the objects behind -- fine locally, broken
-# for everyone else. Lower this back to the release that embeds these templates
-# once one is cut.
+# for everyone else.
+#
+# #290 and #291 are both in that range and pull in opposite directions, which is
+# the reason this floor is a range and not a single fix. #290 put the LFS call
+# behind a probe of the working tree; #291 took it back out, because a branch
+# whose LFS attributes are not in the current checkout pushed its pointers with
+# no objects behind them. A release that embedded #290 but not #291 would carry
+# that hole, so the floor has to sit above both. Lower this back to the release
+# that embeds these templates once one is cut.
 RESQ_MIN_HOOKS_VERSION="0.5.3"
 
 # version_at_least <have> <want> — numeric X.Y.Z comparison, POSIX sh.
@@ -130,14 +137,14 @@ else
     # Pinned commit in resq-software/crates. Update this and the digests below
     # together; .github/workflows/required.yml re-checks them against the live
     # endpoint, so a stale or mistyped pin fails CI rather than a user's install.
-    CRATES_COMMIT="7139adfb0eb291ffa02561a3d93c523639d47051"
+    CRATES_COMMIT="bd185996167285631cf229d671454a6b30892b16"
 
     hook_digest() {
         case "$1" in
             pre-commit)         echo "ffbefc0ba15af51763bb95ca9dc96032aea67a7324fb2748aaba97ae8486da19" ;;
             commit-msg)         echo "c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b" ;;
             prepare-commit-msg) echo "0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328" ;;
-            pre-push)           echo "cf3f504f49fbdb015f5e5412e9ccef6d69c09104630b918d77ca3686c62c30ea" ;;
+            pre-push)           echo "393987448ed9114f8a3a21056abee7bd632437ca89543442cd216dadc1af38fa" ;;
             post-checkout)      echo "a4bc48f833281a1c52570fd4fe7ea0b4bf3af6314b076dd9bba095bfaf3619a4" ;;
             post-merge)         echo "b60247cb31dce4b3c3c967ce11315885535cec3bd8abb2997511924a3ab31a0d" ;;
             *)                  echo "" ;;

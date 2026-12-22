@@ -86,7 +86,7 @@ DIST_BASE="https://get.resq.software"
 # the hook installer. A compromised endpoint still cannot get code past it.
 # Regenerate with:
 #   git cat-file blob "$(git rev-parse "v$SCRIPT_VERSION"):scripts/install-hooks.sh" | sha256sum
-HOOKS_SHA256="bd600fecc84c71f5bae21885b35d6a7d4cb559cd7bef41c876017bda8222dbc3"
+HOOKS_SHA256="b85251760c0f1238664a41c2b15db2eb903f61165109da169b069655323184b6"
 
 # Canonical repo table — one source of truth for the menu, REPO validation, and
 # the post-install summary. Those used to be three separate lists that could

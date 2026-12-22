@@ -131,12 +131,12 @@ if ($resqTemplatesOk) {
     # Pinned commit in resq-software/crates. Keep in step with the digests below
     # and with scripts/install-hooks.sh; required.yml re-checks all three
     # against the live endpoint, so drift fails CI rather than a user's install.
-    $cratesCommit = '7139adfb0eb291ffa02561a3d93c523639d47051'
+    $cratesCommit = 'bd185996167285631cf229d671454a6b30892b16'
     $hookDigests = @{
         'pre-commit'         = 'ffbefc0ba15af51763bb95ca9dc96032aea67a7324fb2748aaba97ae8486da19'
         'commit-msg'         = 'c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b'
         'prepare-commit-msg' = '0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328'
-        'pre-push'           = 'cf3f504f49fbdb015f5e5412e9ccef6d69c09104630b918d77ca3686c62c30ea'
+        'pre-push'           = '393987448ed9114f8a3a21056abee7bd632437ca89543442cd216dadc1af38fa'
         'post-checkout'      = 'a4bc48f833281a1c52570fd4fe7ea0b4bf3af6314b076dd9bba095bfaf3619a4'
         'post-merge'         = 'b60247cb31dce4b3c3c967ce11315885535cec3bd8abb2997511924a3ab31a0d'
     }

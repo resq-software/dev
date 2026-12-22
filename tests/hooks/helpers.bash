@@ -92,6 +92,16 @@ init_repo_with_hooks() {
     cp "$HOOK_SRC_CACHE"/{pre-commit,commit-msg,prepare-commit-msg,pre-push,post-checkout,post-merge} "$dir/.git-hooks/"
     chmod +x "$dir/.git-hooks"/*
     git -C "$dir" config core.hooksPath .git-hooks
+    # Every fixture repo gets a real `origin`, because git-lfs resolves the
+    # remote NAME the hook is handed. Without one, `git lfs pre-push origin
+    # <url>` fails with `Invalid remote name "origin"` and the hook exits 2 --
+    # an artifact no real push can hit, since git only ever invokes pre-push
+    # for a remote it has just resolved. That artifact is what made the LFS
+    # section look broken and prompted a probe that silently stopped uploading
+    # objects for branches whose attributes were not in the checkout. The
+    # fixture was wrong, so it is fixed here instead of in the hook.
+    git init -q --bare "$dir.origin.git"
+    git -C "$dir" remote add origin "$dir.origin.git"
     git -C "$dir" config user.email t@t.io
     git -C "$dir" config user.name t
 }
