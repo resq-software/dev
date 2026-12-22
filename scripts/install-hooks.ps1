@@ -118,14 +118,14 @@ if ($resqTemplatesOk) {
     # Pinned commit in resq-software/crates. Keep in step with the digests below
     # and with scripts/install-hooks.sh; required.yml re-checks all three
     # against the live endpoint, so drift fails CI rather than a user's install.
-    $cratesCommit = '72e0ae4952624ccd5cf39adc632e15b3d91b86c9'
+    $cratesCommit = '0926f651f6a8d86a8f40cbf4b302c3a1ce804ac9'
     $hookDigests = @{
-        'pre-commit'         = 'fd2d275571d431a8cb897a047176f0da9a096ef76a111a0ef0147bb10ba83ffc'
-        'commit-msg'         = 'd33ecc52661d43aabaeae1d789df04c709ece41e37fd224b6940c7639ac2a6ef'
-        'prepare-commit-msg' = '4fa2e7abf284adc93da750b9c4387de781dd552874290c81885c5dc19debe99b'
-        'pre-push'           = '84f1d08fa54baa592d5cc3519ac85cba69d59bc1d502ca8d821cb8f30dde53ce'
-        'post-checkout'      = 'aeacd20d8d42d75586f147f8cf92d5ae68eb0e7c9fbe99f7cd1838904f943180'
-        'post-merge'         = '32d3e73e5b894b7a42c21075192262997e7a953b84a18f89901cf579a431ab2c'
+        'pre-commit'         = 'e2e4630a67b4b80122e0fea391f60ed17743cf4bca3503eb99e3306d0ec359f9'
+        'commit-msg'         = 'c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b'
+        'prepare-commit-msg' = '0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328'
+        'pre-push'           = 'c4238a99b97bfa3a2dbe1f94819286a2072a507a396e8c2984a0fa82379b2228'
+        'post-checkout'      = '7fb958ce798242ebffb2710577acd112e23f41e8f584e2df78ded9c1ded19682'
+        'post-merge'         = '3cc88894f135578ba75d78302cff0590348213e4fc3c81f5bbe615ee2852edff'
     }
 
     # -Ref still works, but pinned digests cannot describe an arbitrary ref, so
@@ -181,16 +181,24 @@ if ($resqTemplatesOk) {
     if ($IsLinux -or $IsMacOS) {
         foreach ($h in $hooks) { & chmod +x (Join-Path $hooksDir $h) }
     }
-    & git -C $targetRoot config core.hooksPath .git-hooks
     if ($verify) {
         Write-Host "  ok  hooks verified against pinned commit $cratesCommit" -ForegroundColor Green
     }
 }
 
+# ── Wire git to the hooks (BOTH paths) ──────────────────────────
+# Mirrors the same fix in install-hooks.sh. This used to sit inside path 2
+# only. Path 1 delegates installation to the resq binary, and older binaries
+# wrote .git-hooks/ without ever configuring core.hooksPath - so git ignored
+# every hook while the banner below still reported them installed. Setting it
+# unconditionally is idempotent and costs nothing on path 2.
+& git -C $targetRoot config core.hooksPath .git-hooks
+
 Write-Host "  ok  ResQ hooks installed in $hooksDir" -ForegroundColor Green
 Write-Host "      Bypass once:        git commit --no-verify"
 Write-Host "      Skip one check:     `$env:GIT_HOOKS_SKIP = 'audit'   (or format, versioning,"
 Write-Host "                          msg-format, wip-guard, force-push, branch-name, notify,"
+Write-Host "                          ticket,"
 Write-Host "                          local - comma-separate to combine)"
 Write-Host "      Disable ALL checks: `$env:GIT_HOOKS_SKIP = 'all'"
 Write-Host "                          GIT_HOOKS_SKIP is a list of check names, not a boolean."

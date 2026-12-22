@@ -241,6 +241,7 @@ printf '  ok  ResQ hooks installed in %s\n' "$HOOKS_DIR" >&2
 printf '      Bypass once:        git commit --no-verify\n' >&2
 printf '      Skip one check:     export GIT_HOOKS_SKIP=audit   (or format, versioning,\n' >&2
 printf '                          msg-format, wip-guard, force-push, branch-name, notify,\n' >&2
+printf '                          ticket,\n' >&2
 printf '                          local — comma-separate to combine)\n' >&2
 printf '      Disable ALL checks: export GIT_HOOKS_SKIP=all\n' >&2
 printf '                          GIT_HOOKS_SKIP is a list of check names, not a boolean.\n' >&2
