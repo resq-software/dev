@@ -223,11 +223,19 @@ else
             exit 1
         fi
     done
-    git -C "$TARGET_ROOT" config core.hooksPath .git-hooks
     if [ "$verify" = "1" ]; then
         printf '  ok  hooks verified against pinned commit %s\n' "$CRATES_COMMIT" >&2
     fi
 fi
+
+# ── Wire git to the hooks (BOTH paths) ──────────────────────────────────────
+# This used to live inside path 2 only. Path 1 delegates installation to the
+# resq binary, and older binaries wrote .git-hooks/ without ever configuring
+# core.hooksPath — so git ignored every hook while the banner below still said
+# "ResQ hooks installed". That is the same hazard class this file guards against
+# everywhere else: an operator left believing a control is active when it is not.
+# Setting it unconditionally is idempotent and costs nothing on path 2.
+git -C "$TARGET_ROOT" config core.hooksPath .git-hooks
 
 printf '  ok  ResQ hooks installed in %s\n' "$HOOKS_DIR" >&2
 printf '      Bypass once:        git commit --no-verify\n' >&2
