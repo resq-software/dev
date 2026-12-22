@@ -100,8 +100,12 @@ init_repo_with_hooks() {
     # section look broken and prompted a probe that silently stopped uploading
     # objects for branches whose attributes were not in the checkout. The
     # fixture was wrong, so it is fixed here instead of in the hook.
-    git init -q --bare "$dir.origin.git"
-    git -C "$dir" remote add origin "$dir.origin.git"
+    # Kept inside .git so the teardowns' existing removal of the repo sweeps it:
+    # a sibling "$dir.origin.git" would outlive every test and pile up in /tmp.
+    # Under .git it is also never tracked, never staged by `git add -A`, and
+    # never seen by a hook that walks the work tree or the index.
+    git init -q --bare "$dir/.git/fixture-origin.git"
+    git -C "$dir" remote add origin "$dir/.git/fixture-origin.git"
     git -C "$dir" config user.email t@t.io
     git -C "$dir" config user.name t
 }
