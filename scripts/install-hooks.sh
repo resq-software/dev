@@ -53,9 +53,18 @@ fi
 # blanket `[ -n "$GIT_HOOKS_SKIP" ] && exit 0` guard, under which a
 # granular-looking GIT_HOOKS_SKIP=audit also disabled the secret scan. A binary
 # below this floor, or one whose version cannot be read, gets the pinned,
-# digest-verified templates from path 2 instead. 0.4.3 through the pinned
-# 0.5.2 embed templates byte-identical to the pinned ones.
-RESQ_MIN_HOOKS_VERSION="0.4.3"
+# digest-verified templates from path 2 instead.
+#
+# The floor must stay ABOVE the newest released binary whenever the pin moves
+# past that release. A binary qualifies only if what it EMBEDS matches the pin,
+# which no version number can promise on its own: templates move in crates
+# master between releases. resq-cli 0.5.2 (2026-10-02) embeds the pre-push from
+# before resq-software/crates#288, so it has no Git LFS chaining while the pin
+# now does, and `git lfs install` writes a competing hook that this one has to
+# chain. A binary that installs a pre-push which silently stops uploading LFS
+# objects must not be preferred over the verified fetch. Lower this back to the
+# release that embeds these templates once one is cut.
+RESQ_MIN_HOOKS_VERSION="0.5.3"
 
 # version_at_least <have> <want> — numeric X.Y.Z comparison, POSIX sh.
 version_at_least() {
@@ -76,9 +85,9 @@ if [ -n "$RESQ_BIN" ]; then
     if [ -n "$resq_version" ] && version_at_least "$resq_version" "$RESQ_MIN_HOOKS_VERSION"; then
         RESQ_TEMPLATES_OK=1
     else
-        printf 'warn  %s reports version %s; its embedded hooks predate the granular\n' \
+        printf 'warn  %s reports version %s; its embedded hooks do not match the\n' \
             "$RESQ_BIN" "${resq_version:-<unreadable>}" >&2
-        printf '      GIT_HOOKS_SKIP fix (needs >= %s). Installing the pinned, verified hooks\n' \
+        printf '      pinned templates (needs >= %s). Installing the pinned, verified hooks\n' \
             "$RESQ_MIN_HOOKS_VERSION" >&2
         printf '      instead. Upgrade resq too — the new hooks may pass it flags it lacks:\n' >&2
         printf '      curl -fsSL https://raw.githubusercontent.com/resq-software/dev/main/scripts/install-resq.sh | sh\n' >&2
@@ -115,14 +124,14 @@ else
     # Pinned commit in resq-software/crates. Update this and the digests below
     # together; .github/workflows/required.yml re-checks them against the live
     # endpoint, so a stale or mistyped pin fails CI rather than a user's install.
-    CRATES_COMMIT="0926f651f6a8d86a8f40cbf4b302c3a1ce804ac9"
+    CRATES_COMMIT="6f32a1e167ee7e2efaaa238df9a413ec4c6f4d1e"
 
     hook_digest() {
         case "$1" in
             pre-commit)         echo "e2e4630a67b4b80122e0fea391f60ed17743cf4bca3503eb99e3306d0ec359f9" ;;
             commit-msg)         echo "c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b" ;;
             prepare-commit-msg) echo "0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328" ;;
-            pre-push)           echo "c4238a99b97bfa3a2dbe1f94819286a2072a507a396e8c2984a0fa82379b2228" ;;
+            pre-push)           echo "04385f05a31c3f2a346ae930f6893aef3f1f56009aa61efee0ef9a79136dd4bb" ;;
             post-checkout)      echo "7fb958ce798242ebffb2710577acd112e23f41e8f584e2df78ded9c1ded19682" ;;
             post-merge)         echo "3cc88894f135578ba75d78302cff0590348213e4fc3c81f5bbe615ee2852edff" ;;
             *)                  echo "" ;;

@@ -48,7 +48,7 @@ $DistBase       = 'https://get.resq.software'
 
 # GENERATED — SHA-256 of scripts/install-hooks.ps1 at this version, checked
 # before that file is ever executed. Stamped by bin/stamp.sh.
-$HooksSha256    = '3b86ebae2e016d6ab3f401e4e16678d821851af8d4ea9ddc7334b58c16be139d'
+$HooksSha256    = 'f98da426ef6e5998f7f995a383346be01bef894d12fde845badc8a62d865b520'
 
 # Canonical repo table — one source of truth for the menu, validation and the
 # post-install summary. Those used to be three separate lists that could

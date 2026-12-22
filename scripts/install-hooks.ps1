@@ -74,7 +74,7 @@ if ($onPath) {
 # GIT_HOOKS_SKIP=audit also disabled the secret scan. A binary below this
 # floor, or one whose version cannot be read, gets the pinned, digest-verified
 # templates from path 2 instead. Keep in step with install-hooks.sh.
-$resqMinHooksVersion = [version]'0.4.3'
+$resqMinHooksVersion = [version]'0.5.3'
 $resqTemplatesOk = $false
 if ($resqBin) {
     $resqVersion = $null
@@ -88,8 +88,8 @@ if ($resqBin) {
         $resqTemplatesOk = $true
     } else {
         $shown = if ($resqVersion) { "$resqVersion" } else { '<unreadable>' }
-        Write-Host "warn  $resqBin reports version $shown; its embedded hooks predate the granular" -ForegroundColor Yellow
-        Write-Host "      GIT_HOOKS_SKIP fix (needs >= $resqMinHooksVersion). Installing the pinned, verified hooks" -ForegroundColor Yellow
+        Write-Host "warn  $resqBin reports version $shown; its embedded hooks do not match the" -ForegroundColor Yellow
+        Write-Host "      pinned templates (needs >= $resqMinHooksVersion). Installing the pinned, verified hooks" -ForegroundColor Yellow
         Write-Host "      instead. Upgrade resq too - the new hooks may pass it flags it lacks." -ForegroundColor Yellow
     }
 }
@@ -118,12 +118,12 @@ if ($resqTemplatesOk) {
     # Pinned commit in resq-software/crates. Keep in step with the digests below
     # and with scripts/install-hooks.sh; required.yml re-checks all three
     # against the live endpoint, so drift fails CI rather than a user's install.
-    $cratesCommit = '0926f651f6a8d86a8f40cbf4b302c3a1ce804ac9'
+    $cratesCommit = '6f32a1e167ee7e2efaaa238df9a413ec4c6f4d1e'
     $hookDigests = @{
         'pre-commit'         = 'e2e4630a67b4b80122e0fea391f60ed17743cf4bca3503eb99e3306d0ec359f9'
         'commit-msg'         = 'c1990db293ddc01c51630a949f1d05273e3be74b6424e207679ca6181372d51b'
         'prepare-commit-msg' = '0b30f30639c7637a69a1b76579809722e3b86ff486c6e135999f0eeab43be328'
-        'pre-push'           = 'c4238a99b97bfa3a2dbe1f94819286a2072a507a396e8c2984a0fa82379b2228'
+        'pre-push'           = '04385f05a31c3f2a346ae930f6893aef3f1f56009aa61efee0ef9a79136dd4bb'
         'post-checkout'      = '7fb958ce798242ebffb2710577acd112e23f41e8f584e2df78ded9c1ded19682'
         'post-merge'         = '3cc88894f135578ba75d78302cff0590348213e4fc3c81f5bbe615ee2852edff'
     }
