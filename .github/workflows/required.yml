@@ -621,15 +621,24 @@ jobs:
     secrets:
       PRIVATE_NAME_GUARD_TOKEN: ${{ secrets.PRIVATE_NAME_GUARD_TOKEN }}
 
+  # Template/standards conformance -- LICENSE, README shape and content, and
+  # leftover template tokens. Warn-only until this repo is proven clean; the
+  # org ruleset watches `required` below, so this job only becomes a merge
+  # gate once `strict: true` is passed.
+  repo-standards:
+    name: Repo standards
+    uses: resq-software/.github/.github/workflows/repo-standards.yml@df80d139e942121d69697d02d3c0f59604842054  # main
+
   required:
     name: required
-    needs: [shellcheck, powershell, worker, private-name-guard]
+    needs: [shellcheck, powershell, worker, private-name-guard, repo-standards]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Gate on required checks
         env:
           GUARD: ${{ needs.private-name-guard.result }}
+          REPO_STANDARDS: ${{ needs.repo-standards.result }}
           ACTOR: ${{ github.actor }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
@@ -642,6 +651,13 @@ jobs:
             echo "$name: $res"
             [ "$res" = "success" ] || { echo "::error::required check '$name' did not pass"; exit 1; }
           done
+          # Warn-mode repo-standards always exits 0, so this only catches the
+          # job failing to run at all. Tolerating `skipped` keeps the promise
+          # that adding this check cannot turn a green pull request red.
+          case "$REPO_STANDARDS" in
+            success|skipped|"") echo "ok: repo-standards=$REPO_STANDARDS" ;;
+            *) echo "::error::repo-standards returned: $REPO_STANDARDS"; exit 1 ;;
+          esac
           # The guard is strict: a SKIPPED guard means no check ran, which is
           # also the fork case -- a fork cannot reach PRIVATE_NAME_GUARD_TOKEN,
           # so it fails closed and needs a maintainer to re-run from a branch
