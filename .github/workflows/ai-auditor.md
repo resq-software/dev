@@ -31,7 +31,17 @@ permissions:
 #
 # To re-check what is callable, list models with the x-goog-api-key header
 # against https://generativelanguage.googleapis.com/v1beta/models.
-engine: gemini
+engine:
+  id: gemini
+  # Pinned. gh-aw otherwise selects Gemini CLI 0.64.0. Versions >= 0.44 treat
+  # GOOGLE_GEMINI_BASE_URL -- set by the gh-aw firewall's API proxy -- as auth
+  # type "gateway" and then reject it (google-gemini/gemini-cli#27550), so the
+  # agent job dies with "Invalid auth method selected" and exitCode=41 before
+  # doing any work. 0.39.1 is the version resq-software/crates runs green on.
+  #
+  # This pin exists so the compiler bump lands as one change. Drop it once an
+  # unpinned run is confirmed green on crates.
+  version: "0.39.1"
 model: gemini-2.5-pro
 
 # Network access
