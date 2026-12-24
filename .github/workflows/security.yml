@@ -43,6 +43,7 @@ jobs:
       # Coverage is unchanged: default setup runs the `extended` query suite,
       # which is broader than the default suite this workflow used.
       enable-semgrep: true
+      enable-gitleaks: true
     # Forward only the named secrets the reusable workflow declares, instead
     # of `secrets: inherit` (which hands it ALL of this repo's secrets and
     # trips zizmor's `secrets-inherit` audit).
