@@ -58,13 +58,16 @@
     "widens that gap by one minor -- worth a look if the dev server starts",
     "behaving oddly, though undici is semver-minor here, not breaking.",
     "",
-    "ws is a different case from those two. Upstream HAS moved: miniflare pins",
-    "ws 8.23.1 from 5.20261207.0 onward, which wrangler first reaches at",
-    "4.172.0 -- 49 releases ahead of the 4.123.0 pinned above. So this override",
-    "is a bridge, not a standing workaround, and the real fix is that wrangler",
-    "bump. It is kept separate because a 49-version jump in the toolchain that",
-    "builds the bytes users pipe into a shell deserves its own reviewed commit,",
-    "not a ride along with a security patch.",
+    "ws is a different case from those two. Upstream has moved, but not far",
+    "enough: miniflare pins ws 8.23.1 from 5.20261207.0 onward (still the pin",
+    "in 5.20261217.1), which wrangler first reaches at 4.172.0. 8.23.1 is",
+    "itself affected by GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (fixed in",
+    "8.23.2) and by GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w (fixed in",
+    "8.23.4), so the wrangler bump alone no longer clears the finding and",
+    "8.23.4 is the lowest version that clears all four. That bump is still",
+    "kept separate: a jump of that size in the toolchain that builds the bytes",
+    "users pipe into a shell deserves its own reviewed commit, not a ride along",
+    "with a security patch.",
     "",
     "Raise each one again when the next advisory lands, or drop it once",
     "miniflare pins at or above it on its own."
@@ -72,6 +75,6 @@
   "overrides": {
     "sharp": "0.35.5",
     "undici": "7.30.1",
-    "ws": "8.23.0"
+    "ws": "8.23.4"
   }
 }
