@@ -131,7 +131,14 @@ EOF
     GIT_HOOKS_SKIP=versioning run run_hook_with_resq "$REPO" pre-commit
     [ "$status" -eq 0 ]
     [[ "$output" == *"resq-args: "*"--skip-versioning"* ]]
-    [[ "$output" == *"SKIPPED: "*"Versioning"* ]]
+    # What it announces depends on the template. Up to the pinned crates commit
+    # the hook listed versioning as SKIPPED. crates#299 stopped listing it at
+    # all, because a hook always runs resq in plain mode, which never performs
+    # versioning; master therefore reports that the token disables nothing.
+    # Accept either until the pin moves past crates#299, then keep only the
+    # second form.
+    [[ "$output" == *"SKIPPED: "*"Versioning"* \
+       || "$output" == *"GIT_HOOKS_SKIP=versioning is set but disables nothing"* ]]
     [[ "$output" == *"✅ Secrets"* ]]
 }
 
